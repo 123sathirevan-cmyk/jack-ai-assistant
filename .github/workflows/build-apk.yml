@@ -18,10 +18,24 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
       - run: npm install
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Apply JACK launcher icon
+        shell: bash
+        run: |
+          set -e
+          for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $spec
+            dir="android/app/src/main/res/mipmap-$1"
+            mkdir -p "$dir"
+            convert assets/jack-icon.svg -resize "${2}x${2}" "$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
+          done
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
